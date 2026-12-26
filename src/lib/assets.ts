@@ -1,7 +1,7 @@
-import travelCover from '../assets/images/event_cover_travel_1798298809253.jpg';
-import buildingCover from '../assets/images/event_cover_building_1798298809565.jpg';
-import dormCover from '../assets/images/event_cover_dorm_1798298809513.jpg';
-import abstractBanner from '../assets/images/welcome_banner_abstract_1798298812279.jpg';
+import travelCover from '../assets/images/cover_travel.webp';
+import buildingCover from '../assets/images/cover_building.webp';
+import dormCover from '../assets/images/cover_dorm.webp';
+import abstractBanner from '../assets/images/cover_abstract.webp';
 import type { CoverVariant } from '../types/app';
 
 export const COVER_ASSETS: Record<CoverVariant, string> = {

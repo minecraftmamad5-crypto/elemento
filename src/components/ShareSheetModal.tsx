@@ -43,7 +43,7 @@ export function ShareSheetModal({ event, onClose, onToast }: ShareSheetModalProp
     const ok = await copyTextSafely(shareUrl);
     if (ok) {
       setCopiedType('link');
-      onToast('لینک بدون سرور رویداد کپی شد.');
+      onToast('لینک اشتراک‌گذاری کپی شد.');
       setTimeout(() => setCopiedType(null), 2000);
     } else {
       onToast('امکان کپی خودکار لینک نبود.');
@@ -110,12 +110,12 @@ export function ShareSheetModal({ event, onClose, onToast }: ShareSheetModalProp
               className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border border-[#0B6E63] bg-white px-4 text-sm font-semibold text-[#0B6E63] hover:bg-[#E5F2F0] dark:border-[#38B6A7] dark:bg-[#131C1A] dark:text-[#38B6A7] dark:hover:bg-[#192D29]"
             >
               {copiedType === 'link' ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
-              <span>{copiedType === 'link' ? 'لینک کپی شد' : 'کپی لینک مستقیم بدون سرور'}</span>
+              <span>{copiedType === 'link' ? 'لینک کپی شد' : 'کپی لینک اشتراک‌گذاری'}</span>
             </button>
           </div>
 
           <p className="text-xs leading-relaxed text-[#52625E] dark:text-[#93A4A0]">
-            لینک مستقیم بدون سرور تمامی اطلاعات این رویداد را به‌صورت امن در نشانی صفحه قرار می‌دهد تا سایر اعضا بدون ثبت‌نام و بدون ذخیره داده روی هیچ سروری آن را مشاهده و ذخیره کنند.
+            با ارسال این لینک، سایر اعضا می‌توانند خلاصه هزینه‌ها و جدول تسویه را روی دستگاه خودشان مشاهده و ذخیره کنند.
           </p>
 
           <div className="flex flex-wrap items-center gap-2 border-t border-[#EAEFED] pt-4 dark:border-[#22302D]">

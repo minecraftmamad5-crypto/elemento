@@ -18,7 +18,6 @@ import { decodeZeroServerShareHash } from './lib/share';
 import {
   DEFAULT_SETTINGS,
   clearAllLocalData,
-  createSampleEvents,
   loadEvents,
   loadSettings,
   saveEvents,
@@ -232,8 +231,7 @@ export default function App() {
 
   const handleResetAllData = () => {
     clearAllLocalData();
-    const fresh = createSampleEvents();
-    setEvents(fresh);
+    setEvents([]);
     setSettings(DEFAULT_SETTINGS);
     navigate({ name: 'home' });
     showToast('تمام داده‌ها پاک‌سازی و تنظیمات به حالت اولیه بازگردانده شد.');
@@ -265,8 +263,6 @@ export default function App() {
           <HomeView
             events={events}
             hostContext={hostContext}
-            showWelcomeBanner={!settings.hasSeenWelcome}
-            onDismissWelcome={() => handleUpdateSettings({ hasSeenWelcome: true })}
             onOpenEvent={(eventId) => navigate({ name: 'event', eventId, tab: 'expenses' })}
             onCreateEvent={() => {
               setEditingEvent(null);
@@ -334,7 +330,6 @@ export default function App() {
           <SettingsView
             settings={settings}
             events={events}
-            hostContext={hostContext}
             onUpdateSettings={handleUpdateSettings}
             onImportEvents={handleImportEventsBundle}
             onResetAllData={handleResetAllData}
@@ -346,16 +341,13 @@ export default function App() {
       <footer className="no-print hidden border-t border-[#E0E5E3] bg-white/70 py-5 md:block dark:border-[#22302D] dark:bg-[#0F1715]/70">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 text-xs text-[#52625E] dark:text-[#93A4A0]">
           <span>هم‌خرج — محاسبه و تقسیم شفاف هزینه‌های گروهی</span>
-          <div className="flex items-center gap-5">
-            <span>ذخیره محلی بدون سرور</span>
-            <button
-              type="button"
-              onClick={() => navigate({ name: 'settings' })}
-              className="font-medium hover:text-[#0B6E63] dark:hover:text-[#38B6A7]"
-            >
-              حریم خصوصی و راهنمای فنی
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => navigate({ name: 'settings' })}
+            className="font-medium hover:text-[#0B6E63] dark:hover:text-[#38B6A7]"
+          >
+            تنظیمات و حریم خصوصی
+          </button>
         </div>
       </footer>
 

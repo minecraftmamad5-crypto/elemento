@@ -412,7 +412,7 @@ export function ExpenseModal({
 
           <div>
             <label htmlFor="exp-note" className="mb-1.5 block text-xs font-medium text-[#52625E] dark:text-[#93A4A0]">
-              یادداشت اختیاری (بدون شماره کارت یا اطلاعات محرمانه)
+              یادداشت اختیاری
             </label>
             <textarea
               id="exp-note"

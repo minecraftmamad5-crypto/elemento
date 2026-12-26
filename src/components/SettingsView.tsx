@@ -1,56 +1,27 @@
 import { useRef, useState } from 'react';
-import {
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Copy,
-  Download,
-  Lock,
-  ShieldCheck,
-  Trash2,
-  Upload,
-} from 'lucide-react';
-import {
-  CLOUDFLARE_VERIFIER_SNIPPET,
-  getEnvironmentLabel,
-} from '../lib/hostSdk';
-import { getRelativeUnixDate, toPersianDigits } from '../lib/jalali';
+import { Download, Lock, Trash2, Upload } from 'lucide-react';
+import { toPersianDigits } from '../lib/jalali';
 import { parseValidatedImportBundle } from '../lib/privacy';
-import { copyTextSafely, triggerSafeDownload } from '../lib/share';
+import { triggerSafeDownload } from '../lib/share';
 import type {
   AppSettings,
   CurrencyUnit,
   EventGroup,
-  HostContext,
   ThemePreference,
 } from '../types/app';
 
 interface SettingsViewProps {
   settings: AppSettings;
   events: EventGroup[];
-  hostContext: HostContext;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onImportEvents: (imported: EventGroup[]) => void;
   onResetAllData: () => void;
   onToast: (message: string) => void;
 }
 
-const COMPLIANCE_ITEMS = [
-  'ورود فقط بر پایه initData وب‌ویو و بدون درخواست شماره تماس یا فرم لاگین دستی',
-  'جداسازی نمایش اولیه (initDataUnsafe) از اعتبارسنجی امن سمت سرور همراه با بررسی تاریخ انقضا (auth_date)',
-  'پشتیبانی کامل از دکمه بازگشت (BackButton) در تمامی صفحات داخلی و بستن روی صفحه اصلی',
-  'ذخیره‌سازی صفر شماره کارت بانکی، شبا یا اطلاعات حساس + هشدار خودکار هنگام تایپ اشتباهی در یادداشت‌ها',
-  'نبود گفت‌وگوی درون‌برنامه‌ای، تبلیغات شخص ثالث، پیام ناشناس یا هرگونه لینک دانلود اجرایی',
-  'مقاوم در برابر XSS و CSV Formula Injection + اعتبارسنجی دقیق فایل‌های پشتیبان و لینک اشتراک‌گذاری',
-  'فعال‌سازی اختیاری یادآورها (پیش‌فرض خاموش) با امکان لغو فوری با یک لمس',
-  'نام و هویت مستقل برند «هم‌خرج» بدون استفاده از نام یا نشان تجاری پیام‌رسان میزبان',
-  'سازگار با اندروید، دسکتاپ، آی‌فریم وب و میزبانی کاملاً رایگان روی GitHub Pages',
-];
-
 export function SettingsView({
   settings,
   events,
-  hostContext,
   onUpdateSettings,
   onImportEvents,
   onResetAllData,
@@ -58,8 +29,6 @@ export function SettingsView({
 }: SettingsViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [devGuideOpen, setDevGuideOpen] = useState(false);
-  const [copiedWorker, setCopiedWorker] = useState(false);
 
   const handleExportBackup = () => {
     const bundle = {
@@ -98,15 +67,6 @@ export function SettingsView({
     }
   };
 
-  const handleCopyWorker = async () => {
-    const ok = await copyTextSafely(CLOUDFLARE_VERIFIER_SNIPPET);
-    if (ok) {
-      setCopiedWorker(true);
-      onToast('کد اعتبارسنجی Cloudflare Worker کپی شد.');
-      setTimeout(() => setCopiedWorker(false), 2000);
-    }
-  };
-
   return (
     <div className="animate-panel-enter space-y-6">
       <div>
@@ -114,7 +74,7 @@ export function SettingsView({
           تنظیمات و حریم خصوصی
         </h1>
         <p className="mt-1 text-sm text-[#52625E] dark:text-[#93A4A0]">
-          کنترل ظاهر برنامک، پشتیبان‌گیری محلی و تنظیمات شفاف دسترسی‌ها.
+          انتخاب پوسته، واحد پول پیش‌فرض و مدیریت فایل پشتیبان رویدادها.
         </p>
       </div>
 
@@ -186,10 +146,10 @@ export function SettingsView({
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-sm font-semibold text-[#0F1F1D] dark:text-[#ECF2F0]">
-              یادآور محلی مرور تسویه‌ها (اختیاری)
+              یادآور مرور تسویه‌ها (اختیاری)
             </p>
             <p className="mt-0.5 text-xs text-[#52625E] dark:text-[#93A4A0]">
-              به‌طور پیش‌فرض خاموش است. بدون هیچ مجوز خودکار، هر زمان خواستید می‌توانید اشتراک یادآور را با یک لمس لغو کنید.
+              هر زمان بخواهید می‌توانید با یک لمس فعال یا غیرفعال کنید.
             </p>
           </div>
           <button
@@ -199,7 +159,7 @@ export function SettingsView({
             onClick={() => {
               const next = !settings.remindersEnabled;
               onUpdateSettings({ remindersEnabled: next });
-              onToast(next ? 'یادآور محلی فعال شد.' : 'اشتراک یادآور با موفقیت لغو شد.');
+              onToast(next ? 'یادآور فعال شد.' : 'یادآور غیرفعال شد.');
             }}
             className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
               settings.remindersEnabled ? 'bg-[#0B6E63] dark:bg-[#198C7E]' : 'bg-[#CBD5D2] dark:bg-[#2A3A36]'
@@ -214,17 +174,17 @@ export function SettingsView({
         </div>
       </section>
 
-      {/* Data Backup & Privacy Pledge */}
+      {/* Data Backup & Privacy */}
       <section className="space-y-5 rounded-2xl border border-[#E0E5E3] bg-white p-5 sm:p-6 dark:border-[#22302D] dark:bg-[#131C1A]">
         <div className="flex items-center gap-2">
           <Lock className="h-4 w-4 text-[#0B6E63] dark:text-[#38B6A7]" aria-hidden="true" />
           <h2 className="text-base font-bold text-[#0F1F1D] dark:text-[#ECF2F0]">
-            مدیریت داده‌ها و تعهد حریم خصوصی
+            پشتیبان‌گیری و حریم خصوصی
           </h2>
         </div>
 
         <p className="text-sm leading-relaxed text-[#52625E] dark:text-[#93A4A0]">
-          هم‌خرج تمامی اطلاعات را فقط روی حافظه محلی دستگاه شما (localStorage) نگهداری می‌کند. هیچ داده‌ای به سرور ثالث ارسال نمی‌شود، شماره تماس یا کد فعال‌سازی درخواست نمی‌گردد و هیچ اطلاعات بانکی یا شماره کارتی ذخیره نخواهد شد.
+          اطلاعات رویدادها فقط روی همین دستگاه ذخیره می‌شود و در صورت نیاز می‌توانید نسخه پشتیبان بگیرید یا آن را بازیابی کنید.
         </p>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -289,105 +249,6 @@ export function SettingsView({
               >
                 پاک‌سازی نهایی
               </button>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Collapsible Developer & Review Readiness Reference */}
-      <section className="overflow-hidden rounded-2xl border border-[#E0E5E3] bg-white dark:border-[#22302D] dark:bg-[#131C1A]">
-        <button
-          type="button"
-          onClick={() => setDevGuideOpen((o) => !o)}
-          className="flex min-h-[58px] w-full items-center justify-between gap-4 px-5 py-4 text-right hover:bg-[#FAFBFA] sm:px-6 dark:hover:bg-[#17221F]"
-        >
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="h-5 w-5 text-[#0B6E63] dark:text-[#38B6A7]" aria-hidden="true" />
-            <div>
-              <h2 className="text-sm font-bold text-[#0F1F1D] dark:text-[#ECF2F0]">
-                راهنمای فنی انتشار رایگان و بررسی انطباق با ضوابط
-              </h2>
-              <p className="text-xs text-[#52625E] dark:text-[#93A4A0]">
-                مشاهده وضعیت محیط اجرا، چک‌لیست انطباق و کد رایگان اعتبارسنجی سمت سرور
-              </p>
-            </div>
-          </div>
-          {devGuideOpen ? (
-            <ChevronUp className="h-5 w-5 shrink-0 text-[#52625E]" />
-          ) : (
-            <ChevronDown className="h-5 w-5 shrink-0 text-[#52625E]" />
-          )}
-        </button>
-
-        {devGuideOpen && (
-          <div className="space-y-6 border-t border-[#EAEFED] px-5 py-5 sm:px-6 dark:border-[#202D2A]">
-            <dl className="grid grid-cols-1 gap-4 rounded-xl bg-[#F8FAF9] p-4 text-xs sm:grid-cols-2 dark:bg-[#0E1614]">
-              <div>
-                <dt className="text-[#52625E] dark:text-[#93A4A0]">محیط اجرایی فعلی</dt>
-                <dd className="mt-1 font-semibold text-[#0F1F1D] dark:text-[#ECF2F0]">
-                  {getEnvironmentLabel(hostContext.environment)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[#52625E] dark:text-[#93A4A0]">وضعیت داده اولیه (initData)</dt>
-                <dd className="mt-1 font-semibold text-[#0F1F1D] dark:text-[#ECF2F0]">
-                  {hostContext.hasInitData
-                    ? `دریافت شد (${toPersianDigits(hostContext.initDataRawLength)} کاراکتر — نیازمند تأیید سمت سرور)`
-                    : 'حالت مرورگر آزاد (داده‌ای از وب‌ویو ارسال نشده)'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[#52625E] dark:text-[#93A4A0]">بررسی تازگی auth_date</dt>
-                <dd className="mt-1 font-semibold text-[#0F1F1D] dark:text-[#ECF2F0]">
-                  {hostContext.authDateUnix
-                    ? `${getRelativeUnixDate(hostContext.authDateUnix)} — ${
-                        hostContext.authDateFresh ? 'در بازه معتبر ۲۴ ساعته' : 'منقضی‌شده'
-                      }`
-                    : 'در مرورگر عادی وجود ندارد'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[#52625E] dark:text-[#93A4A0]">روش میزبانی پیشنهادی</dt>
-                <dd className="mt-1 font-semibold text-[#0F1F1D] dark:text-[#ECF2F0]">
-                  GitHub Pages با HTTPS رایگان و مسیر‌یابی Hash
-                </dd>
-              </div>
-            </dl>
-
-            <div>
-              <h3 className="text-xs font-bold text-[#0F1F1D] dark:text-[#ECF2F0]">
-                اصول و ضوابط پیاده‌سازی‌شده در این نسخه
-              </h3>
-              <ul className="mt-3 space-y-2 text-xs leading-relaxed text-[#354541] dark:text-[#C5D3CF]">
-                {COMPLIANCE_ITEMS.map((item) => (
-                  <li key={item} className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0B6E63] dark:text-[#38B6A7]" aria-hidden="true" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <h3 className="text-xs font-bold text-[#0F1F1D] dark:text-[#ECF2F0]">
-                  اسکریپت رایگان اعتبارسنجی HMAC-SHA256 در سمت سرور (Cloudflare Worker)
-                </h3>
-                <button
-                  type="button"
-                  onClick={handleCopyWorker}
-                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[#D4DCDA] bg-white px-2.5 text-[11px] font-semibold text-[#0F1F1D] hover:bg-[#F3F6F5] dark:border-[#2A3A36] dark:bg-[#182421] dark:text-[#ECF2F0]"
-                >
-                  {copiedWorker ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  <span>{copiedWorker ? 'کپی شد' : 'کپی کد'}</span>
-                </button>
-              </div>
-              <pre
-                dir="ltr"
-                className="max-h-60 overflow-auto rounded-xl border border-[#E0E5E3] bg-[#0F1715] p-4 text-left font-mono text-[11px] leading-relaxed text-[#D8E5E2] dark:border-[#22302D]"
-              >
-                {CLOUDFLARE_VERIFIER_SNIPPET}
-              </pre>
             </div>
           </div>
         )}

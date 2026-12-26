@@ -23,7 +23,7 @@ export function ImportShareBanner({ sharedEvent, onAccept, onDismiss }: ImportSh
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2 text-[#0B6E63] dark:text-[#38B6A7]">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            <span className="text-xs font-semibold">دریافت لینک بدون سرور</span>
+            <span className="text-xs font-semibold">دریافت رویداد اشتراکی</span>
           </div>
           <button
             type="button"

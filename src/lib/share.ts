@@ -139,8 +139,6 @@ export function formatMessengerSummary(event: EventGroup, includeNotes = false):
     }
   }
 
-  lines.push('────────────────────');
-  lines.push('نکته امنیتی: در این گزارش هیچ شماره کارت یا اطلاعات بانکی ذخیره نشده است.');
   return lines.join('\n');
 }
 

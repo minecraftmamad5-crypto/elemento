@@ -29,7 +29,8 @@ export function AppImage({ src, alt, className = '' }: AppImageProps) {
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}
-      loading="lazy"
+      loading="eager"
+      decoding="async"
     />
   );
 }
