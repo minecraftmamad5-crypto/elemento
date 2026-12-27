@@ -149,37 +149,75 @@ export function initializeHostSdk(): HostContext {
   };
 }
 
-let activeBackHandler: (() => void) | null = null;
+let latestBackCallback: (() => void) | null = null;
+let desiredBackVisible = false;
+let boundBackButton: WebAppBackButton | null = null;
+let lastBackInvokeAt = 0;
 
-export function syncBackButton(isHome: boolean, onBack: () => void): () => void {
+function stableBackDispatcher(): void {
+  const now = Date.now();
+  // Guard against duplicate triggers when a host fires both onClick and event
+  if (now - lastBackInvokeAt < 180) return;
+  lastBackInvokeAt = now;
+  latestBackCallback?.();
+}
+
+function applyBackButtonToHost(): void {
   const webApp = getWebApp();
   const bb = webApp?.BackButton;
-  if (!bb) return () => {};
+  if (!bb) return;
 
   try {
-    if (activeBackHandler && bb.offClick) {
-      bb.offClick(activeBackHandler);
+    if (boundBackButton !== bb) {
+      bb.onClick(stableBackDispatcher);
+      boundBackButton = bb;
     }
-    activeBackHandler = onBack;
-    if (isHome) {
-      bb.hide();
-    } else {
+
+    if (desiredBackVisible) {
       bb.show();
-      bb.onClick(onBack);
+    } else {
+      bb.hide();
     }
   } catch {
     // Ignore host errors
   }
+}
+
+export function setBackButtonState(shouldShow: boolean, onBack: () => void): void {
+  desiredBackVisible = shouldShow;
+  latestBackCallback = onBack;
+  applyBackButtonToHost();
+}
+
+export function syncBackButton(isHome: boolean, onBack: () => void): () => void {
+  setBackButtonState(!isHome, onBack);
+  return () => {
+    if (latestBackCallback === onBack) {
+      latestBackCallback = null;
+    }
+  };
+}
+
+export function watchHostSdkReady(onReady: (ctx: HostContext) => void): () => void {
+  let disposed = false;
+  const check = () => {
+    if (disposed) return;
+    const webApp = getWebApp();
+    if (webApp) {
+      const ctx = initializeHostSdk();
+      applyBackButtonToHost();
+      onReady(ctx);
+    }
+  };
+
+  check();
+  window.addEventListener('load', check);
+  const timers = [80, 250, 600, 1200, 2500].map((ms) => window.setTimeout(check, ms));
 
   return () => {
-    try {
-      if (bb.offClick && activeBackHandler === onBack) {
-        bb.offClick(onBack);
-        activeBackHandler = null;
-      }
-    } catch {
-      // Ignore cleanup errors
-    }
+    disposed = true;
+    window.removeEventListener('load', check);
+    timers.forEach((id) => window.clearTimeout(id));
   };
 }
 

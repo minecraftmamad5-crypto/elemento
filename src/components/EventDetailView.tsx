@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Archive,
   ArrowLeft,
@@ -54,6 +54,7 @@ interface EventDetailViewProps {
   onEditEventMeta: () => void;
   onDeleteEvent: (eventId: string) => void;
   onToast: (message: string) => void;
+  onRegisterBackModal?: (closeFn: (() => void) | null) => void;
 }
 
 export function EventDetailView({
@@ -65,6 +66,7 @@ export function EventDetailView({
   onEditEventMeta,
   onDeleteEvent,
   onToast,
+  onRegisterBackModal,
 }: EventDetailViewProps) {
   const [activeTab, setActiveTab] = useState<EventTab>(initialTab);
   const [expenseSearch, setExpenseSearch] = useState('');
@@ -77,6 +79,25 @@ export function EventDetailView({
   const [newMemberName, setNewMemberName] = useState('');
   const [editingBudgetCat, setEditingBudgetCat] = useState<ExpenseCategory | null>(null);
   const [budgetInputRaw, setBudgetInputRaw] = useState('');
+
+  useEffect(() => {
+    if (!onRegisterBackModal) return;
+    if (expenseModalOpen) {
+      onRegisterBackModal(() => {
+        setExpenseModalOpen(false);
+        setEditingExpense(null);
+      });
+    } else if (shareOpen) {
+      onRegisterBackModal(() => setShareOpen(false));
+    } else if (confirmDeleteEvent) {
+      onRegisterBackModal(() => setConfirmDeleteEvent(false));
+    } else {
+      onRegisterBackModal(null);
+    }
+    return () => {
+      onRegisterBackModal(null);
+    };
+  }, [confirmDeleteEvent, expenseModalOpen, onRegisterBackModal, shareOpen]);
 
   const nameMap = useMemo(
     () => new Map(event.members.map((m) => [m.id, m.name])),

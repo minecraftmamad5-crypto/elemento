@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BottomNav } from './components/BottomNav';
 import { EventDetailView } from './components/EventDetailView';
 import { EventModal } from './components/EventModal';
@@ -10,9 +10,10 @@ import { SettingsView } from './components/SettingsView';
 import { TopNav } from './components/TopNav';
 import {
   initializeHostSdk,
+  setBackButtonState,
   subscribeThemeChange,
-  syncBackButton,
   triggerHaptic,
+  watchHostSdkReady,
 } from './lib/hostSdk';
 import { decodeZeroServerShareHash } from './lib/share';
 import {
@@ -67,6 +68,18 @@ export default function App() {
   const [editingEvent, setEditingEvent] = useState<EventGroup | null>(null);
   const [pendingSharedEvent, setPendingSharedEvent] = useState<EventGroup | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [hasChildModal, setHasChildModal] = useState(false);
+
+  const historyStackRef = useRef<AppView[]>(
+    view.name === 'home' ? [{ name: 'home' }] : [{ name: 'home' }, view]
+  );
+  const childModalCloseRef = useRef<(() => void) | null>(null);
+  const suppressPopRef = useRef(false);
+
+  const handleRegisterBackModal = useCallback((closeFn: (() => void) | null) => {
+    childModalCloseRef.current = closeFn;
+    setHasChildModal(Boolean(closeFn));
+  }, []);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -78,18 +91,18 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
 
-  // Preload host WebView SDK & catch async SDK script arrival
+  // Preload host WebView SDK & catch async SDK script readiness
   useEffect(() => {
-    const syncContext = () => setHostContext(initializeHostSdk());
-    syncContext();
-    const timer = window.setTimeout(syncContext, 600);
+    const stopWatch = watchHostSdkReady((ctx) => {
+      setHostContext(ctx);
+    });
     const unsubTheme = subscribeThemeChange((scheme) => {
       setSettings((prev) =>
         prev.theme === 'system' ? prev : { ...prev, theme: scheme }
       );
     });
     return () => {
-      window.clearTimeout(timer);
+      stopWatch();
       unsubTheme();
     };
   }, []);
@@ -120,17 +133,43 @@ export default function App() {
     return () => mq.removeEventListener?.('change', apply);
   }, [hostContext.colorScheme, settings.theme]);
 
-  // Detect zero-server #/share= link on load or hashchange
+  // Detect shared hash links & keep internal view synced with browser/hardware Back (popstate)
   useEffect(() => {
     const checkHash = () => {
+      if (suppressPopRef.current) {
+        suppressPopRef.current = false;
+        return;
+      }
       const decoded = decodeZeroServerShareHash(window.location.hash);
       if (decoded) {
         setPendingSharedEvent(decoded);
         return;
       }
-      setView(hashToView(window.location.hash));
+      if (modalOpenRef.current) {
+        handleBackRef.current?.();
+        window.history.pushState({ hamkharjView: viewRef.current.name }, '', viewToHash(viewRef.current));
+        return;
+      }
+      const next = hashToView(window.location.hash);
+      setView(next);
+      if (next.name === 'home') {
+        historyStackRef.current = [{ name: 'home' }];
+      } else {
+        const stack = historyStackRef.current;
+        const last = stack[stack.length - 1];
+        if (!last || viewToHash(last) !== viewToHash(next)) {
+          const prevIdx = stack.findIndex((item) => viewToHash(item) === viewToHash(next));
+          historyStackRef.current =
+            prevIdx >= 0 ? stack.slice(0, prevIdx + 1) : [...stack, next];
+        }
+      }
     };
-    checkHash();
+    const initialShared = decodeZeroServerShareHash(window.location.hash);
+    if (initialShared) {
+      setPendingSharedEvent(initialShared);
+    } else if (window.location.hash === '' || window.location.hash === '#') {
+      window.history.replaceState({ hamkharjView: 'home' }, '', '#/');
+    }
     window.addEventListener('hashchange', checkHash);
     window.addEventListener('popstate', checkHash);
     return () => {
@@ -141,9 +180,18 @@ export default function App() {
 
   const navigate = useCallback((next: AppView) => {
     const nextHash = viewToHash(next);
-    if (window.location.hash !== nextHash) {
-      window.location.hash = nextHash;
+    const stack = historyStackRef.current;
+    const current = stack[stack.length - 1];
+
+    if (!current || viewToHash(current) !== nextHash) {
+      if (next.name === 'home') {
+        historyStackRef.current = [{ name: 'home' }];
+      } else {
+        historyStackRef.current = [...stack, next];
+      }
+      window.history.pushState({ hamkharjView: next.name }, '', nextHash);
     }
+
     setView(next);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     triggerHaptic('light');
@@ -153,17 +201,71 @@ export default function App() {
     if (eventModalOpen) {
       setEventModalOpen(false);
       setEditingEvent(null);
+      triggerHaptic('light');
       return;
     }
-    if (view.name === 'home') return;
-    navigate({ name: 'home' });
-  }, [eventModalOpen, navigate, view.name]);
+    if (pendingSharedEvent) {
+      setPendingSharedEvent(null);
+      window.history.replaceState({ hamkharjView: 'home' }, '', '#/');
+      historyStackRef.current = [{ name: 'home' }];
+      setView({ name: 'home' });
+      triggerHaptic('light');
+      return;
+    }
+    if (childModalCloseRef.current) {
+      childModalCloseRef.current();
+      triggerHaptic('light');
+      return;
+    }
 
-  // Bind host BackButton: show on inner routes, hide on home route
+    const stack = historyStackRef.current;
+    if (stack.length > 1) {
+      const nextStack = stack.slice(0, -1);
+      const previous = nextStack[nextStack.length - 1];
+      historyStackRef.current = nextStack;
+      setView(previous);
+      suppressPopRef.current = true;
+      window.history.replaceState({ hamkharjView: previous.name }, '', viewToHash(previous));
+      window.setTimeout(() => {
+        suppressPopRef.current = false;
+      }, 60);
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      triggerHaptic('light');
+      return;
+    }
+
+    if (view.name !== 'home') {
+      historyStackRef.current = [{ name: 'home' }];
+      setView({ name: 'home' });
+      suppressPopRef.current = true;
+      window.history.replaceState({ hamkharjView: 'home' }, '', '#/');
+      window.setTimeout(() => {
+        suppressPopRef.current = false;
+      }, 60);
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      triggerHaptic('light');
+    }
+  }, [eventModalOpen, pendingSharedEvent, view.name]);
+
+  const modalOpenRef = useRef(false);
+  const viewRef = useRef<AppView>(view);
+  const handleBackRef = useRef<(() => void) | null>(null);
+
   useEffect(() => {
-    const isHome = view.name === 'home' && !eventModalOpen;
-    return syncBackButton(isHome, handleBack);
-  }, [eventModalOpen, handleBack, view.name]);
+    modalOpenRef.current = eventModalOpen || Boolean(pendingSharedEvent) || hasChildModal;
+    viewRef.current = view;
+    handleBackRef.current = handleBack;
+  }, [eventModalOpen, handleBack, hasChildModal, pendingSharedEvent, view]);
+
+  // Keep host WebView BackButton strictly synced: show on any inner page or open modal, hide on home
+  useEffect(() => {
+    const shouldShow =
+      view.name !== 'home' ||
+      eventModalOpen ||
+      Boolean(pendingSharedEvent) ||
+      hasChildModal;
+    setBackButtonState(shouldShow, handleBack);
+  }, [eventModalOpen, handleBack, hasChildModal, pendingSharedEvent, view.name]);
 
   const activeEvent = useMemo(() => {
     if (view.name !== 'event') return null;
@@ -279,7 +381,7 @@ export default function App() {
             onTabChange={(tab) => {
               window.history.replaceState(null, '', viewToHash({ name: 'event', eventId: activeEvent.id, tab }));
             }}
-            onBack={() => navigate({ name: 'home' })}
+            onBack={handleBack}
             onUpdateEvent={handleUpdateEvent}
             onEditEventMeta={() => {
               setEditingEvent(activeEvent);
@@ -287,6 +389,7 @@ export default function App() {
             }}
             onDeleteEvent={handleDeleteEvent}
             onToast={showToast}
+            onRegisterBackModal={handleRegisterBackModal}
           />
         )}
 
