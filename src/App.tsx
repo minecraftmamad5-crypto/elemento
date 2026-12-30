@@ -360,7 +360,7 @@ export default function App() {
         onBack={handleBack}
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-24 sm:px-6 sm:pt-7 md:pb-14">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-8 sm:px-6 sm:pt-7 md:pb-14">
         {view.name === 'home' && (
           <HomeView
             events={events}
@@ -441,13 +441,16 @@ export default function App() {
         )}
       </main>
 
-      <footer className="no-print hidden border-t border-[#E0E5E3] bg-white/70 py-5 md:block dark:border-[#22302D] dark:bg-[#0F1715]/70">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 text-xs text-[#52625E] dark:text-[#93A4A0]">
+      <footer className="no-print border-t border-[#E0E5E3] bg-white/70 pt-4 pb-20 md:py-5 dark:border-[#22302D] dark:bg-[#0F1715]/70">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 text-center text-xs text-[#52625E] sm:px-6 md:flex-row md:text-right dark:text-[#93A4A0]">
           <span>هم‌خرج — محاسبه و تقسیم شفاف هزینه‌های گروهی</span>
+          <span className="font-medium text-[#354541] dark:text-[#C5D3CF]">
+            ساخته شده توسط گروه المنتو
+          </span>
           <button
             type="button"
             onClick={() => navigate({ name: 'settings' })}
-            className="font-medium hover:text-[#0B6E63] dark:hover:text-[#38B6A7]"
+            className="hidden font-medium hover:text-[#0B6E63] md:inline-block dark:hover:text-[#38B6A7]"
           >
             تنظیمات و حریم خصوصی
           </button>
